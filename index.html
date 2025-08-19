@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STORYA GUD </title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      background: #fdfdfd;
+    }
+    #output {
+      font-size: 2rem;
+      min-height: 60px;
+      border: 2px solid #333;
+      padding: 10px;
+      margin-bottom: 15px;
+      width: 95%;
+      background: #fff;
+      position: relative;
+      word-wrap: break-word;
+    }
+    /* Blinking cursor */
+    #cursor {
+      display: inline-block;
+      width: 2px;
+      background: black;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      50.01%, 100% { opacity: 0; }
+    }
+    .keyboard {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 15px;
+    }
+    .key {
+      font-size: 2rem;
+      padding: 20px;
+      text-align: center;
+      background: #007bff;
+      color: white;
+      border-radius: 10px;
+      user-select: none;
+    }
+    .key:active {
+      background: #0056b3;
+    }
+    .space {
+      grid-column: span 7;
+      font-size: 2rem;
+      padding: 20px;
+      background: #444;
+    }
+    .controls {
+      margin-top: 15px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      font-size: 1.5rem;
+      padding: 15px 25px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .speak { background: green; color: white; }
+    .buzzer { background: red; color: white; }
+    .clear { background: orange; color: white; }
+  </style>
+</head>
+<body>
+  <h1>Communication Tool</h1>
+  <div id="output"><span id="text"></span><span id="cursor"></span></div>
+  
+  <div class="keyboard" id="keyboard"></div>
+
+  <div class="controls">
+    <button class="speak" onclick="speakText()">🔊 Speak</button>
+    <button class="buzzer" onclick="playBuzzer()">🚨 Buzzer</button>
+    <button class="clear" onclick="clearText()">❌ Clear</button>
+    <button onclick="doThat()" class="buzzer" >Do That</button>
+
+  </div>
+
+  <audio id="buzzerSound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"></audio>
+
+  <script>
+    const text = document.getElementById("text");
+    const keyboard = document.getElementById("keyboard");
+    const buzzer = document.getElementById("buzzerSound");
+
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    letters.push("⌫");
+
+    // Build keyboard dynamically
+    letters.forEach(letter => {
+      const key = document.createElement("div");
+      key.className = "key";
+      key.innerText = letter;
+      key.onclick = () => handleKey(letter);
+      keyboard.appendChild(key);
+    });
+
+    // Space bar separately
+    const spaceKey = document.createElement("div");
+    spaceKey.className = "key space";
+    spaceKey.innerText = "␣ SPACE";
+    spaceKey.onclick = () => handleKey("SPACE");
+    keyboard.appendChild(spaceKey);
+
+    function handleKey(letter) {
+      if (letter === "SPACE") {
+        text.innerText += " ";
+      } else if (letter === "⌫") {
+        text.innerText = text.innerText.slice(0, -1);
+      } else {
+        text.innerText += letter;
+      }
+    }
+
+    let filipinoVoice = null;
+    function loadVoices() {
+      const voices = speechSynthesis.getVoices();
+
+      // Find Filipino/Tagalog voices
+      filipinoVoice = voices.find(v =>
+        v.lang.toLowerCase().includes("fil") ||
+        v.lang.toLowerCase().includes("tl") ||
+        v.name.toLowerCase().includes("filipino") ||
+        v.name.toLowerCase().includes("tagalog")
+      );
+
+      // fallback if no Filipino voice is installed
+      if (!filipinoVoice) {
+        filipinoVoice = voices.find(v => v.lang === "en-US") || voices[0];
+      }
+    }
+
+    // Load voices
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+
+    function speakText() {
+      const msg = new SpeechSynthesisUtterance(text.innerText);
+      msg.lang = "fil-PH"; // force Filipino language
+      if (filipinoVoice) msg.voice = filipinoVoice;
+      msg.rate = 1;
+      window.speechSynthesis.speak(msg);
+    }
+
+    function playBuzzer() {
+      buzzer.play();
+    }
+
+    function clearText() {
+      text.innerText = "";
+    }
+
+
+    function doThat() {
+  let command = text.innerText.trim().toLowerCase();
+
+  if (command.startsWith("go to") || command.startsWith("open")) {
+    // Extract the site name/URL
+    let url = command.replace("go to", "").replace("open", "").trim();
+
+    // If user didn't include protocol (http/https), add https://
+    if (!url.startsWith("http")) {
+      // If it doesn’t have a dot (like google), assume .com
+      if (!url.includes(".")) {
+        url = url + ".com";
+      }
+      url = "https://" + url;
+    }
+
+    window.location.href = url; // Redirect
+  } else {
+    alert("Sorry, I don’t know how to do that yet. Try 'go to google'");
+  }
+}
+
+
+  </script>
+</body>
+</html>
